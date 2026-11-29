@@ -51,22 +51,23 @@ the table options menu when the table has at least two tracks. Outside this
 mode cards have no drag affordance. In rearrange mode a sticky bar shows the
 selection count and a **Finished** button that returns the grid to normal
 playback. The grid becomes a multi-select listbox, card clicks select instead
-of playing, and the three-dot and failure buttons are hidden.
+of playing and show no ripple, and the three-dot and failure buttons are hidden.
 
-Ctrl-click (Cmd-click on macOS), a touch tap, or Enter/Space toggles a track's
-selection, and a plain click clears it. Shift-click, Shift + Space, or a touch
+A plain click selects only that track. Ctrl-click (Cmd-click on macOS), a touch
+tap, or Enter/Space toggles a track's selection. Shift-click, Shift + Space, or a touch
 long-press adds the range between the last selected track and the target.
 Selected cards show a primary outline and tint. Selection starts empty and
 clears when leaving the mode.
 
-Mouse dragging starts on any card after a 4 px movement; touch dragging starts
+Mouse dragging starts on any card after a 4 px movement, and dragging an
+unselected card selects only it; touch dragging starts
 only on selected cards, so swiping unselected cards keeps scrolling the page.
 `SortableTrack` registers each grid cell with `@dnd-kit/vue`. The lifted card
 follows the pointer while a dashed insertion placeholder moves between the
 other cards, which animate aside. Dragging a selected card moves the whole
 selection: whichever card is grabbed, the lifted card renders as a stack topped
-by the group's first track with a count badge, the other selected cards fade in
-place, and on drop the group gathers contiguously, in its existing display
+by the group's first track with a count badge, the other selected cards leave the
+grid until the drop, and on drop the group gathers contiguously, in its existing display
 order, at the drop position. Focused cards move one position with
 Alt + Left/Right. Moves are announced to screen readers, and cancelled drags
 restore the original layout without changing the saved order.

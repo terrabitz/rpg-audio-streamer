@@ -151,15 +151,15 @@
             :role="tables.rearranging ? 'listbox' : undefined" :aria-multiselectable="tables.rearranging || undefined"
             :aria-label="tables.rearranging ? 'Tracks' : undefined">
             <SortableTrack v-for="(file, index) in tracks" :key="file.id" :id="file.id" :index="index"
-              :disabled="!tables.rearranging">
+              :disabled="!tables.rearranging" :class="{ 'is-lifted': dragGroup.includes(file.id) && file.id !== draggedID }">
               <v-card class="file-tile" :role="tables.rearranging ? 'option' : 'group'" tabindex="0"
+                :ripple="!tables.rearranging"
                 :aria-label="file.name" aria-describedby="track-grid-help"
                 :aria-selected="tables.rearranging ? rearrangeSelected.has(file.id) : undefined"
                 :aria-busy="file.status === 'processing'"
                 :class="{
                   'is-processing': file.status === 'processing',
                   'is-selected': tables.rearranging && rearrangeSelected.has(file.id),
-                  'is-group-member': dragGroup.includes(file.id) && file.id !== draggedID,
                   'is-stack': file.id === draggedID && dragGroup.length > 1,
                   'is-deep-stack': file.id === draggedID && dragGroup.length > 2,
                 }"
@@ -360,6 +360,7 @@ watch(tracks, (tracks) => {
 function startDrag(event: DragStartEvent) {
   dragging.value = true
   draggedID.value = String(event.operation.source?.id ?? '')
+  if (!rearrangeSelected.value.has(draggedID.value)) selectOnly(draggedID.value)
 }
 
 function handleCardClick(event: MouseEvent, fileID: string) {
@@ -370,7 +371,7 @@ function handleCardClick(event: MouseEvent, fileID: string) {
   if (dragging.value) return
   if (event.shiftKey) selectRange(fileID)
   else if (event.ctrlKey || event.metaKey || pointerType.value !== 'mouse') toggleSelected(fileID)
-  else clearSelection()
+  else selectOnly(fileID)
 }
 
 // A lifted group shows its first track on top, so the stack previews the order it will land in.
@@ -404,9 +405,9 @@ function selectRange(fileID: string) {
   selectedForRearrange.value = [...new Set([...rearrangeSelection.value, ...range])]
 }
 
-function clearSelection() {
-  lastSelectedID.value = ''
-  selectedForRearrange.value = []
+function selectOnly(fileID: string) {
+  lastSelectedID.value = fileID
+  selectedForRearrange.value = [fileID]
 }
 
 function openContextMenu(event: { clientX: number; clientY: number }, fileID: string) {
@@ -872,8 +873,8 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
-.file-tile.is-group-member {
-  opacity: 0.35;
+.track-item.is-lifted {
+  display: none;
 }
 
 .drag-count {
