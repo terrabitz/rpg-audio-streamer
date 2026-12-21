@@ -67,7 +67,7 @@ the host's published port. The checkout has the same absolute path inside the
 devcontainer and on the host so the Docker daemon can resolve bind mounts from
 the examples.
 
-Fork and Dependabot pull requests receive a read-only `GITHUB_TOKEN`, so their
+Fork pull requests receive a read-only `GITHUB_TOKEN` by default, so their
 development image push fails.
 
 The hourly `dev-image-cleanup` workflow uses `dataaxiom/ghcr-cleanup-action`
@@ -91,7 +91,7 @@ The example tests exercise the packaged runtime separately.
 
 The Go live voice connection test and the `chromium-discord` Playwright project
 run in dedicated jobs for pull requests and manual dispatch. GitHub withholds
-repository secrets from fork and Dependabot pull requests; the live tests fail
+repository secrets from fork pull requests by default; the live tests fail
 their configuration checks when required secrets are unavailable.
 Only these two jobs share the
 `discord-live` concurrency queue, serializing bot access across jobs and runs.
@@ -122,7 +122,7 @@ checkpoints and, when it rewrites either one, copies the new recording to
 `media/audio-playing.gif`. Agents run it before pushing and commit the
 refreshed media. In CI, the check attaches changed media as an artifact.
 A separate job pushes those assets only to the current head of a same-repository
-PR branch, excluding Dependabot and the default branch. A push with the built-in
+PR branch, excluding Renovate PRs and the default branch. A push with the built-in
 GitHub token requires approval for the subsequent PR workflow run.
 
 ## Required check
@@ -130,3 +130,12 @@ GitHub token requires approval for the subsequent PR workflow run.
 The final `PR Checks` job depends on path detection and all check jobs, accepts
 successful or skipped jobs, and fails on failed or cancelled jobs. It provides a
 single required-check target, including for documentation-only pull requests.
+
+## Dependency updates
+
+The Renovate GitHub App uses `.github/renovate.json` to open weekly updates
+for devcontainer features, Go modules, npm packages, and GitHub Actions.
+It groups the latter three by ecosystem and handles security alerts separately
+without waiting for the weekly window. TypeScript major updates are excluded
+to maintain `vue-tsc` compatibility. Renovate requests squash auto-merge
+subject to the repository's required checks.

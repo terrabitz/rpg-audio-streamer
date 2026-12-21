@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["devcontainer", "gomod", "npm", "github-actions"],
+  "schedule": ["* * * * 1"],
+  "automerge": true,
+  "automergeStrategy": "squash",
+  "vulnerabilityAlerts": {
+    "groupName": "{{manager}} security updates"
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["gomod", "npm", "github-actions"],
+      "groupName": "{{manager}} dependencies",
+      "separateMajorMinor": false
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}
