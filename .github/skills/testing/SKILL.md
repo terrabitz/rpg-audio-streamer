@@ -204,8 +204,8 @@ live Discord connection test, non-Discord Playwright projects, and the
 `chromium-discord` Playwright project. Configure the five names above as
 repository secrets. Only the two live Discord jobs receive those secrets and
 share a concurrency group; offline Go and non-Discord browser tests run without
-that lock. GitHub withholds repository secrets from fork and Dependabot pull
-requests. The live tests fail their configuration checks when required secrets
+that lock. GitHub withholds repository secrets from fork pull requests by
+default. The live tests fail their configuration checks when required secrets
 are unavailable.
 
 Run the non-Discord browser projects locally with the same command as CI:
