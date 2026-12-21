@@ -516,25 +516,74 @@ func TestTagHTTP(t *testing.T) {
 	if err := json.Unmarshal(request("GET", "/api/v1/files", "", gm, 200).Body.Bytes(), &library); err != nil || len(library) != 1 || len(library[0].TagIDs) != 2 {
 		t.Fatalf("library = %+v, %v", library, err)
 	}
+	eventStart := len(hub.sent)
 	untagged := decodeTracks(request("PATCH", "/api/v1/files", editBody(`"removeTagIDs":["`+combat.ID.String()+`"]`), gm, 200))
 	if len(untagged) != 1 || len(untagged[0].TagIDs) != 1 || untagged[0].TagIDs[0] != peaceful.ID {
 		t.Fatalf("untagged tracks = %+v", untagged)
 	}
-	if event := lastEvent(); event.name != events.TagDeleted || event.payload != (events.TagReference{TagID: combat.ID.String()}) {
-		t.Fatalf("unused tag event = %+v", event)
+	if event := lastEvent(); len(hub.sent) != eventStart+1 || event.name != events.TrackUpdated || event.payload != track.ID.String() {
+		t.Fatalf("remove tag event = %+v", event)
 	}
-	if tags, err := db.GetTags(ctx); err != nil || len(tags) != 1 || tags[0].ID != peaceful.ID {
+	if tags, err := db.GetTags(ctx); err != nil || len(tags) != 2 || tags[0].ID != combat.ID || tags[1].ID != peaceful.ID {
 		t.Fatalf("tags after removing last use = %+v, %v", tags, err)
 	}
+	eventStart = len(hub.sent)
 	request("DELETE", "/api/v1/files/"+track.ID.String(), "", gm, 200)
-	if event := lastEvent(); event.name != events.TagDeleted || event.payload != (events.TagReference{TagID: peaceful.ID.String()}) {
-		t.Fatalf("deleted track tag event = %+v", event)
+	if event := lastEvent(); len(hub.sent) != eventStart+1 || event.name != events.TrackRemoved {
+		t.Fatalf("deleted track event = %+v", event)
 	}
-	if tags, err := db.GetTags(ctx); err != nil || len(tags) != 0 {
+	if tags, err := db.GetTags(ctx); err != nil || len(tags) != 2 || tags[0].ID != combat.ID || tags[1].ID != peaceful.ID {
 		t.Fatalf("tags after deleting last track = %+v, %v", tags, err)
 	}
+	request("DELETE", "/api/v1/tags/"+combat.ID.String(), "", gm, 204)
+	request("DELETE", "/api/v1/tags/"+peaceful.ID.String(), "", gm, 204)
 	if err := db.SaveTrack(ctx, &track); err != nil {
 		t.Fatal(err)
+	}
+
+	shared := decodeTag(request("POST", "/api/v1/tags", `{"name":"Shared","color":"#E53935"}`, gm, 201))
+	unused := decodeTag(request("POST", "/api/v1/tags", `{"name":"Unused","color":"#43A047"}`, gm, 201))
+	second := server.Track{
+		ID:        uuid.New(),
+		Name:      "Rain",
+		TypeID:    types[0].ID,
+		CreatedAt: time.Now(),
+	}
+	if err := db.SaveTrack(ctx, &second); err != nil {
+		t.Fatal(err)
+	}
+	request("PATCH", "/api/v1/files", `{"trackIDs":["`+track.ID.String()+`","`+second.ID.String()+`"],"addTagIDs":["`+shared.ID.String()+`"]}`, gm, 200)
+	path := "/api/v1/tags/" + shared.ID.String()
+	request("DELETE", path, "", player, 401)
+	request("DELETE", "/api/v1/tags/invalid", "", gm, 400)
+	request("DELETE", "/api/v1/tags/"+uuid.NewString(), "", gm, 404)
+	eventStart = len(hub.sent)
+	request("DELETE", path, "", gm, 204)
+	if len(hub.sent) != eventStart+3 || hub.sent[eventStart].name != events.TagDeleted ||
+		hub.sent[eventStart].payload != (events.TagReference{TagID: shared.ID.String()}) {
+		t.Fatalf("delete events = %+v", hub.sent[eventStart:])
+	}
+	updatedIDs := map[string]bool{}
+	for _, event := range hub.sent[eventStart+1:] {
+		if event.name != events.TrackUpdated {
+			t.Fatalf("unexpected event = %+v", event)
+		}
+		id, ok := event.payload.(string)
+		if !ok {
+			t.Fatalf("unexpected event payload = %+v", event.payload)
+		}
+		updatedIDs[id] = true
+	}
+	for _, id := range []uuid.UUID{track.ID, second.ID} {
+		got, err := db.GetTrackByID(ctx, id)
+		if err != nil || len(got.TagIDs) != 0 || !updatedIDs[id.String()] {
+			t.Fatalf("track after tag deletion = %+v, %v; events = %+v", got, err, updatedIDs)
+		}
+	}
+	request("DELETE", path, "", gm, 404)
+	request("DELETE", "/api/v1/tags/"+unused.ID.String(), "", gm, 204)
+	if tags, err := db.GetTags(ctx); err != nil || len(tags) != 0 {
+		t.Fatalf("tags after explicit deletion = %+v, %v", tags, err)
 	}
 
 	hub.err = errors.New("hub closed")

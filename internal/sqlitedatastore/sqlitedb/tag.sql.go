@@ -7,7 +7,6 @@ package sqlitedb
 
 import (
 	"context"
-	"strings"
 )
 
 const addTrackTag = `-- name: AddTrackTag :execrows
@@ -50,36 +49,33 @@ func (q *Queries) CreateTag(ctx context.Context, arg CreateTagParams) (Tag, erro
 	return i, err
 }
 
-const deleteUnusedTags = `-- name: DeleteUnusedTags :many
-DELETE FROM tags
-WHERE id IN (/*SLICE:tag_ids*/?)
-AND NOT EXISTS (SELECT 1 FROM track_tags WHERE track_tags.tag_id = tags.id)
-RETURNING id
+const deleteTag = `-- name: DeleteTag :one
+DELETE FROM tags WHERE id = ? RETURNING id
 `
 
-func (q *Queries) DeleteUnusedTags(ctx context.Context, tagIds [][]byte) ([][]byte, error) {
-	query := deleteUnusedTags
-	var queryParams []interface{}
-	if len(tagIds) > 0 {
-		for _, v := range tagIds {
-			queryParams = append(queryParams, v)
-		}
-		query = strings.Replace(query, "/*SLICE:tag_ids*/?", strings.Repeat(",?", len(tagIds))[1:], 1)
-	} else {
-		query = strings.Replace(query, "/*SLICE:tag_ids*/?", "NULL", 1)
-	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+func (q *Queries) DeleteTag(ctx context.Context, id []byte) ([]byte, error) {
+	row := q.db.QueryRowContext(ctx, deleteTag, id)
+	err := row.Scan(&id)
+	return id, err
+}
+
+const getTagTrackIDs = `-- name: GetTagTrackIDs :many
+SELECT track_id FROM track_tags WHERE tag_id = ?
+`
+
+func (q *Queries) GetTagTrackIDs(ctx context.Context, tagID []byte) ([][]byte, error) {
+	rows, err := q.db.QueryContext(ctx, getTagTrackIDs, tagID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var items [][]byte
 	for rows.Next() {
-		var id []byte
-		if err := rows.Scan(&id); err != nil {
+		var track_id []byte
+		if err := rows.Scan(&track_id); err != nil {
 			return nil, err
 		}
-		items = append(items, id)
+		items = append(items, track_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -174,6 +170,15 @@ func (q *Queries) GetTrackTagPairs(ctx context.Context) ([]TrackTag, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const removeTagFromTracks = `-- name: RemoveTagFromTracks :exec
+DELETE FROM track_tags WHERE tag_id = ?
+`
+
+func (q *Queries) RemoveTagFromTracks(ctx context.Context, tagID []byte) error {
+	_, err := q.db.ExecContext(ctx, removeTagFromTracks, tagID)
+	return err
 }
 
 const removeTrackTag = `-- name: RemoveTrackTag :exec

@@ -66,19 +66,31 @@ func (db *SQLiteDatastore) UpdateTag(ctx context.Context, tag domain.Tag) (domai
 	return convertDBTag(row)
 }
 
-func (db *SQLiteDatastore) DeleteUnusedTags(ctx context.Context, tagIDs []uuid.UUID) ([]uuid.UUID, error) {
-	if len(tagIDs) == 0 {
-		return nil, nil
-	}
-	ids := make([][]byte, 0, len(tagIDs))
-	for _, tagID := range tagIDs {
-		ids = append(ids, tagID[:])
-	}
-	rows, err := sqlitedb.New(db.DB).DeleteUnusedTags(ctx, ids)
+func (db *SQLiteDatastore) DeleteTag(ctx context.Context, tagID uuid.UUID) ([]uuid.UUID, error) {
+	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, fmt.Errorf("couldn't delete unused tags: %w", err)
+		return nil, err
 	}
-	return convertDBIDs(rows)
+	defer tx.Rollback()
+	queries := sqlitedb.New(tx)
+	rows, err := queries.GetTagTrackIDs(ctx, tagID[:])
+	if err != nil {
+		return nil, err
+	}
+	trackIDs, err := convertDBIDs(rows)
+	if err != nil {
+		return nil, err
+	}
+	if err := queries.RemoveTagFromTracks(ctx, tagID[:]); err != nil {
+		return nil, err
+	}
+	if _, err := queries.DeleteTag(ctx, tagID[:]); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return trackIDs, nil
 }
 
 func editTrackTags(ctx context.Context, queries *sqlitedb.Queries, trackID uuid.UUID, edit domain.TrackEdit) error {

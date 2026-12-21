@@ -1049,7 +1049,7 @@ paths:
       summary: Edit several audio tracks at once
       description: |
         Applies the same track type and tag changes to every listed track in one transaction.
-        A missing track or tag fails the whole edit. Removed tags that no track uses any more are deleted.
+        A missing track or tag fails the whole edit.
       security:
         - cookieAuth: []
       requestBody:
@@ -1384,6 +1384,28 @@ paths:
           description: The change was saved, but live synchronization failed
 
   /api/v1/tags/{tagID}:
+    delete:
+      summary: Delete a tag and remove it from all tracks
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: tagID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Tag deleted
+        "400":
+          description: Invalid tag ID
+        "401":
+          description: Not authorized
+        "404":
+          description: Tag not found
+        "503":
+          description: The change was saved, but live synchronization failed
     put:
       summary: Rename or recolor a track tag
       security:

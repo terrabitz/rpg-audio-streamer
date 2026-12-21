@@ -23,11 +23,14 @@ ON CONFLICT (track_id, tag_id) DO UPDATE SET tag_id = excluded.tag_id;
 -- name: RemoveTrackTag :exec
 DELETE FROM track_tags WHERE track_id = ? AND tag_id = ?;
 
--- name: DeleteUnusedTags :many
-DELETE FROM tags
-WHERE id IN (sqlc.slice(tag_ids))
-AND NOT EXISTS (SELECT 1 FROM track_tags WHERE track_tags.tag_id = tags.id)
-RETURNING id;
+-- name: GetTagTrackIDs :many
+SELECT track_id FROM track_tags WHERE tag_id = ?;
+
+-- name: RemoveTagFromTracks :exec
+DELETE FROM track_tags WHERE tag_id = ?;
+
+-- name: DeleteTag :one
+DELETE FROM tags WHERE id = ? RETURNING id;
 
 -- name: GetTrackTagPairs :many
 SELECT track_tags.track_id, track_tags.tag_id FROM track_tags

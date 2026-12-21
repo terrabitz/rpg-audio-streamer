@@ -9,24 +9,28 @@
       <v-bottom-sheet v-model="sheetOpen" aria-label="Edit selected tracks">
         <v-card class="bulk-edit-sheet">
           <v-card-title>Edit {{ count }} selected {{ count === 1 ? 'track' : 'tracks' }}</v-card-title>
-          <v-list class="bulk-edit-sheet-list" density="compact">
-            <v-list-subheader>Track type</v-list-subheader>
-            <v-list-item v-for="type in types" :key="type.id" :title="type.name"
-              :disabled="disabled" @click="emit('setType', type.id)" />
-            <template v-if="tagItems.length">
-              <v-list-subheader>Tags</v-list-subheader>
-              <v-list-item v-for="item in tagItems" :key="item.tag.id" role="menuitemcheckbox"
-                :aria-checked="item.ariaChecked" :disabled="disabled" @click="emit('toggleTag', item.tag.id)">
-                <template #prepend><v-icon :icon="item.icon" /></template>
-                <v-chip :color="item.tag.color" size="small" variant="flat" label>{{ item.tag.name }}</v-chip>
-              </v-list-item>
-            </template>
-            <template v-if="deletable">
-              <v-divider class="my-1" />
+          <div class="bulk-edit-sheet-content">
+            <v-expansion-panels variant="accordion">
+              <v-expansion-panel title="Track type" :disabled="disabled || !types.length">
+                <v-expansion-panel-text>
+                  <v-list density="compact" role="menu" aria-label="Track types">
+                    <v-list-item v-for="type in types" :key="type.id" :title="type.name" role="menuitem"
+                      :disabled="disabled" @click="emit('setType', type.id)" />
+                  </v-list>
+                </v-expansion-panel-text>
+              </v-expansion-panel>
+              <v-expansion-panel v-if="tags" title="Tags" :disabled="disabled">
+                <v-expansion-panel-text>
+                  <TagPicker :tags="tags" :selections="tagSelections ?? emptySelections" :disabled="disabled"
+                    @toggle="emit('toggleTag', $event)" @created="emit('createdTag', $event)" />
+                </v-expansion-panel-text>
+              </v-expansion-panel>
+            </v-expansion-panels>
+            <v-list v-if="deletable" density="compact">
               <v-list-item title="Delete selected tracks" prepend-icon="$delete" base-color="error"
                 :disabled="disabled || deleting" @click="deleteFromSheet" />
-            </template>
-          </v-list>
+            </v-list>
+          </div>
         </v-card>
       </v-bottom-sheet>
     </template>
@@ -47,19 +51,16 @@
       <v-menu v-if="tags" location="top end" :close-on-content-click="false">
         <template #activator="{ props: menuProps }">
           <v-btn v-bind="menuProps" class="bulk-edit-button" variant="tonal" density="comfortable"
-            aria-label="Tag selected tracks" title="Tag selected tracks" :disabled="disabled || !tags.length">
+            aria-label="Tag selected tracks" title="Tag selected tracks" :disabled="disabled">
             <v-icon icon="$tag" />
             <span class="bulk-edit-label ml-1">Tags</span>
             <v-icon icon="$dropdown" />
           </v-btn>
         </template>
-        <v-list density="compact" role="menu" aria-label="Tags">
-          <v-list-item v-for="item in tagItems" :key="item.tag.id" role="menuitemcheckbox"
-            :aria-checked="item.ariaChecked" :disabled="disabled" @click="emit('toggleTag', item.tag.id)">
-            <template #prepend><v-icon :icon="item.icon" /></template>
-            <v-chip :color="item.tag.color" size="small" variant="flat" label>{{ item.tag.name }}</v-chip>
-          </v-list-item>
-        </v-list>
+        <v-card min-width="260">
+          <TagPicker :tags="tags" :selections="tagSelections ?? emptySelections" :disabled="disabled"
+            @toggle="emit('toggleTag', $event)" @created="emit('createdTag', $event)" />
+        </v-card>
       </v-menu>
       <v-btn v-if="deletable" icon="$delete" color="error" variant="tonal" density="comfortable"
         aria-label="Delete selected tracks" title="Delete selected tracks"
@@ -70,12 +71,11 @@
 
 <script setup lang="ts">
 import type { Tag } from '@/client/apiClient'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useDisplay } from 'vuetify'
+import TagPicker, { type TagSelection } from './TagPicker.vue'
 
-export type TagSelection = 'all' | 'some'
-
-const props = defineProps<{
+defineProps<{
   count: number
   types: { id: string, name: string }[]
   tags?: Tag[]
@@ -84,18 +84,10 @@ const props = defineProps<{
   deleting?: boolean
   disabled?: boolean
 }>()
-const emit = defineEmits<{ setType: [typeID: string], toggleTag: [tagID: string], delete: [] }>()
+const emit = defineEmits<{ setType: [typeID: string], toggleTag: [tagID: string], createdTag: [tagID: string], delete: [] }>()
 const { xs } = useDisplay()
 const sheetOpen = ref(false)
-
-const tagItems = computed(() => (props.tags ?? []).map(tag => {
-  const selection = props.tagSelections?.get(tag.id)
-  return {
-    tag,
-    icon: selection === 'all' ? '$checkboxOn' : selection === 'some' ? '$checkboxIndeterminate' : '$checkboxOff',
-    ariaChecked: selection === 'all' ? 'true' : selection === 'some' ? 'mixed' : 'false',
-  }
-}))
+const emptySelections = new Map<string, TagSelection>()
 
 function deleteFromSheet() {
   sheetOpen.value = false
@@ -125,10 +117,13 @@ function deleteFromSheet() {
 }
 
 .bulk-edit-sheet {
+  display: flex;
+  flex-direction: column;
   max-height: 80dvh;
 }
 
-.bulk-edit-sheet-list {
+.bulk-edit-sheet-content {
+  min-height: 0;
   overflow-y: auto;
 }
 

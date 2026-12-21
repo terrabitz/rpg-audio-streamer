@@ -35,7 +35,7 @@
           </v-chip>
         </template>
         <template #[`item.tags`]="{ item }">
-          <TrackTags :track="item" :disabled="selectionLocked" @error="error = $event" />
+          <TrackTags :track="item" readonly />
         </template>
         <template #[`item.createdAt`]="{ item }">
           <time :datetime="item.createdAt">{{ new Date(item.createdAt).toLocaleString() }}</time>
@@ -56,7 +56,7 @@
         <BulkTrackActions :count="selectedTracks.length" :types="trackTypeStore.trackTypes"
           :tags="tagStore.tags" :tag-selections="tagSelections" :disabled="selectionLocked"
           deletable :deleting="checkingUsage" @set-type="setLibraryTrackType"
-          @toggle-tag="toggleLibraryTrackTag" @delete="checkBulkDeleteUsage" />
+          @toggle-tag="toggleLibraryTrackTag" @created-tag="applyCreatedTag" @delete="checkBulkDeleteUsage" />
       </div>
       <v-dialog :model-value="!!deleteCandidates" :persistent="bulkBusy" scrollable max-width="480"
         aria-labelledby="bulk-delete-title" @update:model-value="value => { if (!value) deleteCandidates = null }">
@@ -222,7 +222,8 @@ import PlayingTrackList from './PlayingTrackList.vue'
 import DiscordControl from './DiscordControl.vue'
 import VolumeSlider from './VolumeSlider.vue'
 import ErrorToast from './ErrorToast.vue'
-import BulkTrackActions, { type TagSelection } from './BulkTrackActions.vue'
+import BulkTrackActions from './BulkTrackActions.vue'
+import type { TagSelection } from './TagPicker.vue'
 import TrackTags from './TrackTags.vue'
 
 const fileStore = useFileStore()
@@ -546,6 +547,10 @@ async function setLibraryTrackType(typeID: string) {
 async function toggleLibraryTrackTag(tagID: string) {
   if (tagSelections.value.get(tagID) === 'all') await editSelectedTracks({ removeTagIDs: [tagID] }, 'untag')
   else await editSelectedTracks({ addTagIDs: [tagID] }, 'tag')
+}
+
+async function applyCreatedTag(tagID: string) {
+  await editSelectedTracks({ addTagIDs: [tagID] }, 'tag')
 }
 
 async function editSelectedTracks(edit: Omit<TrackEditRequest, 'trackIDs'>, action: string) {

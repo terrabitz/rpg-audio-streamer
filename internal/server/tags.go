@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -61,6 +60,28 @@ func (s *Server) updateTag(w http.ResponseWriter, r *http.Request, _ *auth.Token
 	respondJSON(w, http.StatusOK, updated)
 }
 
+func (s *Server) deleteTag(w http.ResponseWriter, r *http.Request, _ *auth.Token) {
+	tagID, err := uuid.Parse(r.PathValue("tagID"))
+	if err != nil {
+		http.Error(w, "Invalid tag ID", http.StatusBadRequest)
+		return
+	}
+	trackIDs, err := s.store.DeleteTag(r.Context(), tagID)
+	if err != nil {
+		s.tagError(w, err)
+		return
+	}
+	if !s.sendEvent(w, events.TagDeleted, events.TagReference{TagID: tagID.String()}) {
+		return
+	}
+	for _, trackID := range trackIDs {
+		if !s.sendEvent(w, events.TrackUpdated, trackID.String()) {
+			return
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) editTracks(w http.ResponseWriter, r *http.Request, _ *auth.Token) {
 	var body struct {
 		TrackIDs     []uuid.UUID `json:"trackIDs"`
@@ -87,28 +108,7 @@ func (s *Server) editTracks(w http.ResponseWriter, r *http.Request, _ *auth.Toke
 			return
 		}
 	}
-	if !s.deleteUnusedTags(w, r.Context(), edit.RemoveTagIDs) {
-		return
-	}
 	respondJSON(w, http.StatusOK, tracks)
-}
-
-// deleteUnusedTags removes candidate tags that no track uses any more.
-func (s *Server) deleteUnusedTags(w http.ResponseWriter, ctx context.Context, tagIDs []uuid.UUID) bool {
-	if len(tagIDs) == 0 {
-		return true
-	}
-	deleted, err := s.store.DeleteUnusedTags(ctx, tagIDs)
-	if err != nil {
-		s.tagError(w, err)
-		return false
-	}
-	for _, tagID := range deleted {
-		if !s.sendEvent(w, events.TagDeleted, events.TagReference{TagID: tagID.String()}) {
-			return false
-		}
-	}
-	return true
 }
 
 func (s *Server) tagError(w http.ResponseWriter, err error) {

@@ -10,6 +10,7 @@ tags: [frontend, library]
 
 The `/library` [route](./routes.md) uses a sortable, paginated metadata table
 showing each track's name, type, [tags](../data/track-tags.md), and creation time.
+The Tracks and Tags tabs place their primary creation actions at the top right.
 
 ## Previews
 
@@ -42,21 +43,27 @@ a type saves it immediately for every selected track through the bulk track
 edit (see [track tags](../data/track-tags.md)).
 
 On phone-width screens the bar shows only the count and an **Edit** button,
-which opens a bottom sheet listing the track types, tags, and deletion.
+which opens a bottom sheet with expandable track type and tag selectors and
+the deletion action.
 
 ## Tags
 
-Each row's tag cell shows the track's tags as colored chips. The add button
-opens a menu that filters existing tags as the GM types, toggles a tag on or
-off the track, and creates a new tag when no existing name matches. Hovering
-or focusing a chip reveals an edit button; its menu renames the tag and picks a
-palette color, and the change applies to every track using that tag.
+Each row's tag cell shows the track's tags as small colored pills. Tags can be
+added or removed in the [track editor](./track-editor.md) or using the bulk
+selector. These selectors
+filter existing tags as the GM types and offer to create a tag when no existing
+name matches. Creation opens a dialog to edit the name and choose its color
+before saving. The library's **Tags** tab lists all shared tags and lets GMs
+create, rename, recolor, and delete them. Deleting a tag requires confirmation
+and removes it from every track that uses it.
 
 The floating action bar's **Tags** menu toggles a tag across the selection.
 Each tag shows a checked box when every selected track has it, a dash when only
 some do, and an empty box otherwise. Choosing a checked tag removes it from the
 selection; choosing any other tag adds it to every selected track. The
 selection and menu stay open so several tags can be applied in a row.
+The tag selector also creates and applies a new tag to the entire selection,
+using the same name and color dialog.
 
 ## Deletion
 

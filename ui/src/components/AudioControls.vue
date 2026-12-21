@@ -44,6 +44,10 @@
             <v-text-field :model-value="editName" @update:model-value="changeName" label="Track Name" variant="underlined" hide-details
               class="pa-0 ma-0"></v-text-field>
             <TrackTypeSelector :model-value="editTrackType" @update:model-value="changeTrackType" />
+            <div v-if="track" class="mt-3">
+              <div class="text-body-2 mb-1">Tags</div>
+              <TrackTags :track="track" :disabled="isDeleting" @error="error = $event" />
+            </div>
             <v-messages :messages="regionError" color="error" />
             <TrackTimeline v-if="audioState && available" :model-value="editedPlayback" @update:model-value="previewPlayback" :duration="audioState.duration"
               :current-time="audioState.currentTime" :seek-target="audioState.seekTarget" :seek-version="audioState.seekVersion"
@@ -100,6 +104,7 @@ import { useTagStore } from '../stores/tags';
 import TrackTypeSelector from './TrackTypeSelector.vue';
 import TrackTimeline from './TrackTimeline.vue';
 import ErrorToast from './ErrorToast.vue';
+import TrackTags from './TrackTags.vue';
 
 const props = defineProps<{
   fileName: string
@@ -393,16 +398,16 @@ const emit = defineEmits<{
 
 .track-tag-blocks {
   position: absolute;
-  right: 6px;
-  bottom: 5px;
+  right: 4px;
+  top: 0;
   display: flex;
-  gap: 3px;
+  gap: 2px;
 }
 
 .track-tag-block {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
+  width: 8px;
+  height: 4px;
+  border-radius: 0 0 2px 2px;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 

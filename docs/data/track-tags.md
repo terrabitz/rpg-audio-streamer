@@ -17,9 +17,8 @@ number of tags, and a tag can be attached to any number of tracks.
   case.
 - A color is a `#RRGGBB` hex value. The UI offers a fixed palette of named
   swatches, and new tags cycle through it.
-- Tags can be renamed and recolored. A tag is deleted automatically when it is
-  removed from its last track, either by a track edit or by deleting the
-  track.
+- Tags can be created before they are assigned, renamed, recolored, or deleted
+  along with their track associations. Tags remain available when no track uses them.
 
 ## Storage and API
 
@@ -34,6 +33,7 @@ All tag endpoints are GM-only:
 | `GET /api/v1/tags` | List tags in name order |
 | `POST /api/v1/tags` | Create a tag; a duplicate name returns 409 |
 | `PUT /api/v1/tags/{tagID}` | Rename or recolor a tag; a duplicate name returns 409 |
+| `DELETE /api/v1/tags/{tagID}` | Delete a tag and remove it from every track |
 | `PATCH /api/v1/files` | Edit several tracks at once and return them |
 
 The bulk track edit takes `trackIDs` plus any of `typeID`, `addTagIDs`, and
@@ -42,7 +42,8 @@ or tag fails the whole edit. Adding a tag a track already has, or removing one
 it lacks, is a no-op, and a tag cannot be both added and removed.
 
 Saving a tag pushes `tagUpdated`, editing tracks pushes `trackUpdated` per
-track, and deleting an unused tag pushes `tagDeleted`, to all GMs through the
+track, and deleting a tag pushes `tagDeleted` to all GMs. Explicit deletion
+also pushes `trackUpdated` for every affected track through the
 [WebSocket protocol](../playback/websocket-protocol.md).
 
 ## Visibility

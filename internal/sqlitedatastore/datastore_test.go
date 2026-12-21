@@ -566,23 +566,13 @@ func TestEditTracks(t *testing.T) {
 			t.Fatalf("edited track = %+v", track)
 		}
 	}
-	if deleted, err := db.DeleteUnusedTags(ctx, []uuid.UUID{weather.ID}); err != nil || deleted != nil {
-		t.Fatalf("deleted used tag = %v, %v", deleted, err)
-	}
 	if _, err := db.EditTracks(ctx, domain.TrackEdit{
 		TrackIDs:     trackIDs,
 		RemoveTagIDs: []uuid.UUID{weather.ID},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if deleted, err := db.DeleteUnusedTags(ctx, nil); err != nil || deleted != nil {
-		t.Fatalf("deleted without candidates = %v, %v", deleted, err)
-	}
-	deleted, err := db.DeleteUnusedTags(ctx, []uuid.UUID{weather.ID, uuid.New()})
-	if err != nil || !reflect.DeepEqual(deleted, []uuid.UUID{weather.ID}) {
-		t.Fatalf("deleted unused tags = %v, %v", deleted, err)
-	}
-	if tags, err := db.GetTags(ctx); err != nil || len(tags) != 0 {
+	if tags, err := db.GetTags(ctx); err != nil || !reflect.DeepEqual(tags, []domain.Tag{weather}) {
 		t.Fatalf("tags = %+v, %v", tags, err)
 	}
 }

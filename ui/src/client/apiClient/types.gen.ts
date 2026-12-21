@@ -1533,6 +1533,43 @@ export type PostApiV1TagsResponses = {
 
 export type PostApiV1TagsResponse = PostApiV1TagsResponses[keyof PostApiV1TagsResponses];
 
+export type DeleteApiV1TagsByTagIdData = {
+    body?: never;
+    path: {
+        tagID: string;
+    };
+    query?: never;
+    url: '/api/v1/tags/{tagID}';
+};
+
+export type DeleteApiV1TagsByTagIdErrors = {
+    /**
+     * Invalid tag ID
+     */
+    400: unknown;
+    /**
+     * Not authorized
+     */
+    401: unknown;
+    /**
+     * Tag not found
+     */
+    404: unknown;
+    /**
+     * The change was saved, but live synchronization failed
+     */
+    503: unknown;
+};
+
+export type DeleteApiV1TagsByTagIdResponses = {
+    /**
+     * Tag deleted
+     */
+    204: void;
+};
+
+export type DeleteApiV1TagsByTagIdResponse = DeleteApiV1TagsByTagIdResponses[keyof DeleteApiV1TagsByTagIdResponses];
+
 export type PutApiV1TagsByTagIdData = {
     body: TagRequest;
     path: {

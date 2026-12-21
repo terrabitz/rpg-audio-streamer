@@ -1,4 +1,4 @@
-import { getApiV1Tags, postApiV1Tags, putApiV1TagsByTagId, type Tag, type TagRequest } from '@/client/apiClient'
+import { deleteApiV1TagsByTagId, getApiV1Tags, postApiV1Tags, putApiV1TagsByTagId, type Tag, type TagRequest } from '@/client/apiClient'
 import { defineStore } from 'pinia'
 
 export const tagPalette = [
@@ -41,6 +41,10 @@ export const useTagStore = defineStore('tags', {
     async updateTag(tagID: string, body: TagRequest) {
       const result = await putApiV1TagsByTagId<false>({ path: { tagID }, body, throwOnError: false })
       return this.applyTag(tagResult(result))
+    },
+    async deleteTag(tagID: string) {
+      await deleteApiV1TagsByTagId<true>({ path: { tagID }, throwOnError: true })
+      this.removeTag(tagID)
     },
     removeTag(tagID: string) {
       this.tags = this.tags.filter(tag => tag.id !== tagID)

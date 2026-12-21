@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
   getApiV1Tags: vi.fn(),
   postApiV1Tags: vi.fn(),
   putApiV1TagsByTagId: vi.fn(),
+  deleteApiV1TagsByTagId: vi.fn(),
 }))
 vi.mock('@/client/apiClient', () => api)
 
@@ -302,6 +303,21 @@ describe('tags', () => {
     tags.tags = [calm, combat]
     tags.removeTag('combat')
     expect(tags.tags).toEqual([calm])
+  })
+
+  it('deletes a shared tag only after the request succeeds', async () => {
+    const tags = useTagStore()
+    tags.tags = [combat]
+    api.deleteApiV1TagsByTagId.mockRejectedValueOnce(new Error('offline'))
+    await expect(tags.deleteTag('combat')).rejects.toThrow('offline')
+    expect(tags.tags).toEqual([combat])
+    api.deleteApiV1TagsByTagId.mockResolvedValueOnce({})
+    await tags.deleteTag('combat')
+    expect(api.deleteApiV1TagsByTagId).toHaveBeenLastCalledWith({
+      path: { tagID: 'combat' },
+      throwOnError: true,
+    })
+    expect(tags.tags).toEqual([])
   })
 })
 
