@@ -401,6 +401,7 @@ function mountControls(library = true) {
         VIcon: true,
         VTooltip: true,
         TrackTypeSelector: true,
+        TrackTags: true,
         VolumeSlider: true,
       },
     },
@@ -438,5 +439,15 @@ it('saves only fields the GM edited when metadata changes in another tab', async
   await flushPromises()
   expect(update).toHaveBeenCalledExactlyOnceWith('forest', { name: 'Rain' })
   expect(useFileStore().tracks[0]!.playback).toEqual({ startTime: 10, endTime: 50, loopBackTime: 20 })
+  wrapper.unmount()
+})
+
+it('shows the track tag controls and reports their errors in the editor', async () => {
+  const { wrapper } = mountControls(false)
+  await wrapper.get('[aria-label="Edit Forest"]').trigger('click')
+  const tags = wrapper.getComponent({ name: 'TrackTags' })
+  expect(tags.props('track').id).toBe('forest')
+  await tags.vm.$emit('error', 'Unable to update tags.')
+  expect(wrapper.get('[role="alert"]').text()).toContain('Unable to update tags.')
   wrapper.unmount()
 })

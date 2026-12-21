@@ -64,6 +64,11 @@ The metadata dialog retains the track-type selector. Save failures preserve
 pending edits and show a [dismissible error toast](./app-shell.md#notifications)
 with a separate retry action in the dialog.
 
+The editor also includes the [shared library](./shared-library.md#tags) tag
+picker. Adding or removing tags saves immediately for the track in the library
+and on every table where it appears. Clicking a tag pill removes it; hovering
+or focusing the pill fades it and shows a red strikethrough.
+
 ## Volume
 
 The track-settings dialog opened from a [now-playing card](./now-playing.md)
